@@ -22,16 +22,16 @@ export default function Loader({ active, fading, onDone }) {
     const running = logo.getAnimations({ subtree: true }) ?? []
     running.forEach((a) => a.pause())
 
-    // Fade logo out while overlay dissolves over the shards already flying in behind it (no blank gap)
+    // Fade logo and overlay out swiftly as the intro begins behind it so the flying shards are never obscured
     const logoAnim = logo.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 850,
+      duration: 400,
       easing: 'cubic-bezier(0.2, 0, 0.8, 1)',
       fill: 'forwards',
     })
 
     const overlayAnim = overlay.animate([{ opacity: 1 }, { opacity: 0 }], {
-      delay: 250,
-      duration: 1150,
+      delay: 100,
+      duration: 500,
       easing: 'cubic-bezier(0.4, 0, 0.8, 1)',
       fill: 'forwards',
     })

@@ -31,39 +31,40 @@ import mPoster from './assets/site/hero/mobile/poster.avif'
 import mPosterLogo from './assets/site/hero/mobile/poster-logo.avif'
 
 const TINT_COLOR = '#0C0D1B'
-const HERO_ENTER_DURATION = 2.6
+const HERO_ENTER_DURATION = 2.75
 const TOTAL_FRAMES = 140
-const SHARD_FADE_IN_DELAY = 30 / TOTAL_FRAMES * HERO_ENTER_DURATION // 0.55714s
+const SHARD_FADE_IN_DELAY = 0.2
 
-// Layer order & exact z-depths / revealDelays extracted from rockstargames.com/VI
+// Layer order & staggered z-depths so each individual shard visibly flies in from the edges
+// and locks together into the collage before the logo reveals.
 export const DESKTOP_LAYERS = [
-  { src: dShard02, alpha: 0, z: -4314, revealDelay: 0.4642857142857143, kind: 'shard' },
-  { src: dShard01, alpha: 0, z: -5337, revealDelay: 0.5571428571428572, kind: 'shard' },
-  { src: dShard09, alpha: 0, z: -6533, revealDelay: 0.65, kind: 'shard' },
-  { src: dShard06, alpha: 0, z: -7760, revealDelay: 0.7428571428571429, kind: 'shard' },
-  { src: dShard03, alpha: 0, z: -9177, revealDelay: 0.8357142857142859, kind: 'shard' },
-  { src: dShard07, alpha: 0, z: -9440, revealDelay: 0.9285714285714286, kind: 'shard' },
-  { src: dShard08, alpha: 0, z: -15243, revealDelay: 1.0214285714285714, kind: 'shard' },
-  { src: dShard04, alpha: 0, z: -16634, revealDelay: 1.1142857142857143, kind: 'shard' },
-  { src: dShard05, alpha: 0, z: -19197, revealDelay: 1.2071428571428573, kind: 'shard' },
-  { src: dShard10, alpha: 0, z: -13435, kind: 'hole' },
-  { src: dLogoVi, alpha: 0, z: -13435, kind: 'vi' },
-  { src: dLogoGta, alpha: 1, z: -15853, kind: 'gta' },
+  { src: dShard02, alpha: 0, z: -2200, startDelay: 0.05, revealDelay: 0.25, kind: 'shard' },
+  { src: dShard01, alpha: 0, z: -2750, startDelay: 0.14, revealDelay: 0.36, kind: 'shard' },
+  { src: dShard09, alpha: 0, z: -3100, startDelay: 0.22, revealDelay: 0.48, kind: 'shard' },
+  { src: dShard06, alpha: 0, z: -3450, startDelay: 0.30, revealDelay: 0.60, kind: 'shard' },
+  { src: dShard03, alpha: 0, z: -3700, startDelay: 0.38, revealDelay: 0.72, kind: 'shard' },
+  { src: dShard07, alpha: 0, z: -3950, startDelay: 0.46, revealDelay: 0.84, kind: 'shard' },
+  { src: dShard08, alpha: 0, z: -4150, startDelay: 0.54, revealDelay: 0.96, kind: 'shard' },
+  { src: dShard04, alpha: 0, z: -4350, startDelay: 0.62, revealDelay: 1.08, kind: 'shard' },
+  { src: dShard05, alpha: 0, z: -4550, startDelay: 0.70, revealDelay: 1.20, kind: 'shard' },
+  { src: dShard10, alpha: 0, z: -3600, startDelay: 0.45, kind: 'hole' },
+  { src: dLogoVi, alpha: 0, z: -3600, startDelay: 0.35, kind: 'vi' },
+  { src: dLogoGta, alpha: 1, z: -4100, startDelay: 0.40, kind: 'gta' },
 ]
 
 export const MOBILE_LAYERS = [
-  { src: mShard02, alpha: 0, z: -4314, revealDelay: 0.4642857142857143, kind: 'shard' },
-  { src: mShard07, alpha: 0, z: -5486, revealDelay: 0.5571428571428572, kind: 'shard' },
-  { src: mShard05, alpha: 0, z: -6533, revealDelay: 0.65, kind: 'shard' },
-  { src: mShard04, alpha: 0, z: -7759, revealDelay: 0.7428571428571429, kind: 'shard' },
-  { src: mShard03, alpha: 0, z: -8923, revealDelay: 0.8357142857142859, kind: 'shard' },
-  { src: mShard01, alpha: 0, z: -10080, revealDelay: 0.9285714285714286, kind: 'shard' },
-  { src: mShard10, alpha: 0, z: -11246, revealDelay: 1.0214285714285714, kind: 'shard' },
-  { src: mShard09, alpha: 0, z: -12331, revealDelay: 1.1142857142857143, kind: 'shard' },
-  { src: mShard08, alpha: 0, z: -13335, revealDelay: 1.2071428571428573, kind: 'shard' },
-  { src: mShard06, alpha: 0, z: -13435, kind: 'hole' },
-  { src: mLogoVi, alpha: 0, z: -13435, kind: 'vi' },
-  { src: mLogoGta, alpha: 1, z: -15853, kind: 'gta' },
+  { src: mShard02, alpha: 0, z: -2200, startDelay: 0.05, revealDelay: 0.25, kind: 'shard' },
+  { src: mShard07, alpha: 0, z: -2700, startDelay: 0.14, revealDelay: 0.36, kind: 'shard' },
+  { src: mShard05, alpha: 0, z: -3050, startDelay: 0.22, revealDelay: 0.48, kind: 'shard' },
+  { src: mShard04, alpha: 0, z: -3400, startDelay: 0.30, revealDelay: 0.60, kind: 'shard' },
+  { src: mShard03, alpha: 0, z: -3650, startDelay: 0.38, revealDelay: 0.72, kind: 'shard' },
+  { src: mShard01, alpha: 0, z: -3900, startDelay: 0.46, revealDelay: 0.84, kind: 'shard' },
+  { src: mShard10, alpha: 0, z: -4100, startDelay: 0.54, revealDelay: 0.96, kind: 'shard' },
+  { src: mShard09, alpha: 0, z: -4300, startDelay: 0.62, revealDelay: 1.08, kind: 'shard' },
+  { src: mShard08, alpha: 0, z: -4500, startDelay: 0.70, revealDelay: 1.20, kind: 'shard' },
+  { src: mShard06, alpha: 0, z: -3600, startDelay: 0.45, kind: 'hole' },
+  { src: mLogoVi, alpha: 0, z: -3600, startDelay: 0.35, kind: 'vi' },
+  { src: mLogoGta, alpha: 1, z: -4100, startDelay: 0.40, kind: 'gta' },
 ]
 
 export function getHeroVariant() {
@@ -315,57 +316,59 @@ export function playHeroIntro({
     },
   })
 
-  // 1. Per-layer z-flight + silhouette tint reveal
+  // 1. Per-layer staggered z-flight + silhouette tint reveal so each shard is clearly seen converging
   layerSpecs.forEach((spec, idx) => {
     const layer = layers[idx]
-    tl.from(layer, { z: spec.z }, 0)
+    const delay = spec.startDelay ?? 0
+    const flightDur = HERO_ENTER_DURATION - delay
+    tl.from(layer, { z: spec.z, duration: flightDur, ease: 'power3.out' }, delay)
     if (spec.kind === 'shard') {
-      tl.set(layer, { alpha: 0.5 }, SHARD_FADE_IN_DELAY)
+      tl.to(layer, { alpha: 0.78, duration: 0.35, ease: 'power1.out' }, Math.max(SHARD_FADE_IN_DELAY, delay))
       if (spec.revealDelay != null) {
         tl.from(
           layer,
-          { reveal: 1, ease: 'power3.inOut', duration: HERO_ENTER_DURATION - spec.revealDelay },
+          { reveal: 0.65, ease: 'power2.out', duration: HERO_ENTER_DURATION - spec.revealDelay },
           spec.revealDelay,
         )
       }
     }
   })
 
-  // 2. Gradient VI fade + pink glow
-  tl.to(viLayer, { alpha: 1, duration: 0.5571428571428572, ease: 'none' }, 1.6714285714285717)
+  // 2. Gradient VI fade + pink glow (enters as the shards lock in)
+  tl.to(viLayer, { alpha: 1, duration: 0.56, ease: 'none' }, 1.95)
   tl.fromTo(
     viLayer,
     { shadowColor: '#FFACFD', shadowOpacity: 0, shadowBlur: 18 },
-    { shadowOpacity: 1, shadowBlur: 108, duration: 0.9285714285714284, ease: 'none' },
-    2.0428571428571427,
+    { shadowOpacity: 1, shadowBlur: 108, duration: 0.93, ease: 'none' },
+    2.25,
   )
 
   // 3. White wordmark top-to-bottom mask wipe + gold glow
-  tl.from(gtaLayer, { mask: 0, duration: gtaMaskDur, ease: 'power1.out' }, 1.6714285714285717)
+  tl.from(gtaLayer, { mask: 0, duration: gtaMaskDur, ease: 'power1.out' }, 2.05)
   tl.fromTo(
     gtaLayer,
     { shadowColor: '#FFD398', shadowOpacity: 0, shadowBlur: 15 },
-    { shadowOpacity: 1, duration: 0.5571428571428572, ease: 'none' },
-    2.4699999999999998,
+    { shadowOpacity: 1, duration: 0.56, ease: 'none' },
+    2.65,
   )
 
   // 4. Center strip fades in behind logo
   if (holeLayer) {
-    tl.to(holeLayer, { alpha: 1, duration: 0.4642857142857143, ease: 'sine.inOut' }, 2.4142857142857146)
+    tl.to(holeLayer, { alpha: 1, duration: 0.46, ease: 'sine.inOut' }, 2.5)
   }
 
   // 5. Logo glows fade out
-  tl.to([viLayer, gtaLayer], { shadowOpacity: 0, duration: 1.1142857142857143, ease: 'power2.in' }, 3.0271428571428567)
+  tl.to([viLayer, gtaLayer], { shadowOpacity: 0, duration: 1.05, ease: 'power2.in' }, 3.15)
 
-  // 6. Shards brighten from 0.5 -> 1.0 after landing
+  // 6. Shards brighten from 0.78 -> 1.0 after landing
   tl.addLabel('afterShardsLand', HERO_ENTER_DURATION)
-  tl.to(shardLayers, { alpha: 1, duration: 1.1142857142857143, ease: 'sine.inOut' }, 'afterShardsLand')
+  tl.to(shardLayers, { alpha: 1, duration: 0.9, ease: 'sine.inOut' }, 'afterShardsLand')
 
-  // 7. Hero stack camera zoom-out (scale 1.4286 -> 1) + fade in
-  tl.from(stackEl, { scale: 1.4286, duration: scaleDur, ease: 'power2.inOut', clearProps: 'transform' }, 0)
-  tl.from(stackEl, { autoAlpha: 0, duration: HERO_ENTER_DURATION / 2, ease: 'power1.in' }, 0)
+  // 7. Hero stack camera zoom-out (scale 1.32 -> 1) + fast fade in so shards are bright immediately
+  tl.from(stackEl, { scale: 1.32, duration: scaleDur, ease: 'power2.inOut', clearProps: 'transform' }, 0)
+  tl.from(stackEl, { autoAlpha: 0, duration: 0.5, ease: 'power1.out' }, 0)
 
-  // 8. Hero UI & Navbar fade in at t = 2.6s
+  // 8. Hero UI & Navbar fade in after shards land
   tl.fromTo(
     primaryUiEls.filter(Boolean),
     { autoAlpha: 0 },
