@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
 import { PAGE } from './content.js'
 import { getHeroVariant, preloadHeroAssets } from './heroIntro.js'
 import Loader from './components/Loader.jsx'
 import Navbar from './components/Navbar.jsx'
+import CursorGlow from './components/CursorGlow.jsx'
 import Hero from './components/Hero.jsx'
+import MeetTheDeveloper from './components/MeetTheDeveloper.jsx'
+import Services from './components/Services.jsx'
+
+gsap.registerPlugin(ScrollTrigger)
 
 export default function App() {
   const navRef = useRef(null)
+  const navCtaWrapRef = useRef(null)
+  const cursorGlowRef = useRef(null)
   const [phase, setPhase] = useState('loading') // 'loading' -> 'intro' -> 'done'
   const [loaderActive, setLoaderActive] = useState(true)
   const [loaderFading, setLoaderFading] = useState(false)
   const [introAssets, setIntroAssets] = useState(null)
+  const [showNavCta, setShowNavCta] = useState(false)
 
   useEffect(() => {
     document.title = PAGE.title
@@ -24,6 +35,33 @@ export default function App() {
     document.documentElement.style.overflow = locked ? 'hidden' : ''
     return () => {
       document.documentElement.style.overflow = ''
+    }
+  }, [phase])
+
+  // Smooth scrolling via Lenis synced with GSAP ScrollTrigger (disabled during intro & reduced motion)
+  useEffect(() => {
+    if (phase !== 'done') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const lenis = new Lenis({
+      smoothWheel: true,
+    })
+
+    const onScroll = () => ScrollTrigger.update()
+    lenis.on('scroll', onScroll)
+
+    const raf = (time) => {
+      lenis.raf(time * 1000)
+    }
+    gsap.ticker.add(raf)
+    gsap.ticker.lagSmoothing(0)
+
+    ScrollTrigger.refresh()
+
+    return () => {
+      gsap.ticker.remove(raf)
+      lenis.off('scroll', onScroll)
+      lenis.destroy()
     }
   }, [phase])
 
@@ -76,16 +114,21 @@ export default function App() {
 
   return (
     <>
+      <CursorGlow glowRef={cursorGlowRef} visible={phase === 'done'} />
       <div className="page-backdrop" aria-hidden="true" data-measure="bg-fixed" />
       <Loader active={loaderActive} fading={loaderFading} onDone={handleLoaderDone} />
-      <Navbar navRef={navRef} showCta={false} />
+      <Navbar navRef={navRef} ctaWrapRef={navCtaWrapRef} showCta={showNavCta} />
       <main id="main-content">
         <Hero
           phase={phase}
           introAssets={introAssets}
           navRef={navRef}
+          ctaWrapRef={navCtaWrapRef}
+          onCtaVisibleChange={setShowNavCta}
           onIntroComplete={handleIntroComplete}
         />
+        <MeetTheDeveloper phase={phase} cursorGlowRef={cursorGlowRef} />
+        <Services phase={phase} cursorGlowRef={cursorGlowRef} />
       </main>
     </>
   )

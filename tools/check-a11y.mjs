@@ -23,9 +23,10 @@ const runPass = async (reducedMotion) => {
     if (m.type() === 'error') errors.push(`console.error: ${m.text()}`)
   })
 
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url, { waitUntil: 'load', timeout: 60000 })
   await page.evaluate(() => document.fonts.ready)
   await page.waitForFunction(() => document.querySelector('[data-phase="done"]') !== null, { timeout: 12000 })
+  await page.waitForTimeout(400)
   await page.bringToFront()
 
   const imgs = await page.evaluate(() =>
@@ -38,7 +39,7 @@ const runPass = async (reducedMotion) => {
   )
 
   const focusOrder = []
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab')
     const active = await page.evaluate(() => {
       const el = document.activeElement

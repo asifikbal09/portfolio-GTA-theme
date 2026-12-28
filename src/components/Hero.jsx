@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { HERO } from '../content.js'
 import { playHeroIntro } from '../heroIntro.js'
 import desktopPoster from '../assets/site/hero/desktop/poster.avif'
@@ -34,13 +35,16 @@ function ScrollChevron({ chevronRef }) {
   )
 }
 
-export default function Hero({ phase, introAssets, navRef, onIntroComplete }) {
+export default function Hero({ phase, introAssets, navRef, ctaWrapRef, onCtaVisibleChange, onIntroComplete }) {
+  const rootRef = useRef(null)
+  const innerRef = useRef(null)
   const stackRef = useRef(null)
   const posterBoxRef = useRef(null)
   const canvasRef = useRef(null)
   const posterPicRef = useRef(null)
   const logoPicRef = useRef(null)
   const mobileTopRef = useRef(null)
+  const bottomRef = useRef(null)
   const desktopTitleRef = useRef(null)
   const desktopSubRef = useRef(null)
   const desktopBtnLgRef = useRef(null)
@@ -113,8 +117,109 @@ export default function Hero({ phase, introAssets, navRef, onIntroComplete }) {
     }
   }, [phase, introAssets, navRef, onIntroComplete])
 
+  // Scroll-exit timeline + navbar CTA pill reveal once the intro has finished.
+  // Matches live chunk-0lhi1bnuge2j-.js: pins hero without pinSpacing while shrinking
+  // (1 -> 0.9 desktop, 0.85 mobile), fading chevron (0..40), poster + bottom bar + mobile top
+  // (50..120), and logo slower (50..180); reveals navbar CTA at heroInner top-=40%.
+  useEffect(() => {
+    if (phase !== 'done') return
+    const root = rootRef.current
+    const inner = innerRef.current
+    const poster = posterPicRef.current
+    const logo = logoPicRef.current
+    const mobileTop = mobileTopRef.current
+    const bottom = bottomRef.current
+    const disclaimer = disclaimerRef.current
+    const chevron = chevronRef.current
+    const navCta = ctaWrapRef?.current
+    if (!root || !inner || !poster || !logo || !bottom) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const isMobile = window.matchMedia('(max-width: 767.98px)').matches
+
+    let exitTl = null
+    if (!reducedMotion) {
+      exitTl = gsap.timeline({
+        paused: true,
+        defaults: { duration: 100, ease: 'none' },
+        scrollTrigger: {
+          trigger: root,
+          pin: true,
+          pinSpacing: false,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
+      })
+
+      if (chevron) {
+        exitTl.fromTo(chevron, { autoAlpha: 1 }, { autoAlpha: 0, duration: 40, ease: 'circ.out' }, 0)
+      }
+      exitTl.fromTo(root, { scale: 1 }, { scale: isMobile ? 0.85 : 0.9 }, 0)
+      exitTl.fromTo(
+        [bottom, mobileTop, poster, disclaimer].filter(Boolean),
+        { autoAlpha: 1 },
+        { autoAlpha: 0, duration: 70, ease: 'power3.out' },
+        50,
+      )
+      exitTl.fromTo([root, inner], { pointerEvents: 'auto' }, { pointerEvents: 'none', duration: 0 }, 50)
+      exitTl.fromTo(logo, { autoAlpha: 1 }, { autoAlpha: 0, duration: 130, ease: 'power3.out' }, 50)
+    }
+
+    let ctaTrigger = null
+    if (navCta) {
+      if (reducedMotion) {
+        gsap.set(navCta, { clearProps: 'opacity,visibility' })
+        ctaTrigger = ScrollTrigger.create({
+          trigger: inner,
+          start: 'bottom+=10% top',
+          onEnter: () => onCtaVisibleChange?.(true),
+          onLeaveBack: () => onCtaVisibleChange?.(false),
+        })
+      } else {
+        gsap.set(navCta, { autoAlpha: 0 })
+        const ctaTween = gsap.fromTo(
+          navCta,
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            duration: 0.3,
+            ease: 'power2.inOut',
+            paused: true,
+          },
+        )
+        ctaTrigger = ScrollTrigger.create({
+          trigger: inner,
+          start: 'top top-=40%',
+          onEnter: () => {
+            onCtaVisibleChange?.(true)
+            ctaTween.play()
+          },
+          onLeaveBack: () => {
+            onCtaVisibleChange?.(false)
+            ctaTween.reverse()
+          },
+        })
+        return () => {
+          exitTl?.scrollTrigger?.kill()
+          exitTl?.kill()
+          ctaTrigger?.kill()
+          ctaTween.kill()
+        }
+      }
+    }
+
+    return () => {
+      exitTl?.scrollTrigger?.kill()
+      exitTl?.kill()
+      ctaTrigger?.kill()
+    }
+  }, [phase, ctaWrapRef, onCtaVisibleChange])
+
   return (
     <section
+      ref={rootRef}
       id="top"
       className="page-grid hero-section"
       aria-label={HERO.posterAlt}
@@ -123,7 +228,7 @@ export default function Hero({ phase, introAssets, navRef, onIntroComplete }) {
     >
       <h1 className="sr-only">{HERO.posterAlt}</h1>
 
-      <div className="hero-inner" data-measure="hero-inner">
+      <div ref={innerRef} className="hero-inner" data-measure="hero-inner">
         <div ref={stackRef} className="hero-stack" data-measure="hero-stack">
           {/* Mobile portrait tagline above poster */}
           <div ref={mobileTopRef} className="hero-mobile-top" data-measure="hero-mobile-top">
@@ -148,7 +253,7 @@ export default function Hero({ phase, introAssets, navRef, onIntroComplete }) {
           >
             <canvas ref={canvasRef} className="hero-intro-canvas" aria-hidden="true" data-measure="hero-canvas" />
 
-            <picture ref={posterPicRef} className="hero-poster-layer">
+            <picture ref={posterPicRef} className="hero-poster-layer hero-poster-backdrop">
               <source media={PORTRAIT_MEDIA} srcSet={mobilePoster} />
               <img
                 src={desktopPoster}
@@ -173,7 +278,7 @@ export default function Hero({ phase, introAssets, navRef, onIntroComplete }) {
           </div>
 
           {/* Bottom bar: 3-column desktop/landscape bar + stacked mobile portrait bar */}
-          <div className="hero-bottom" data-measure="hero-bottom">
+          <div ref={bottomRef} className="hero-bottom" data-measure="hero-bottom">
             <div className="hero-desktop-bar" data-measure="hero-desktop-bar">
               <div className="hero-tagline-group">
                 <p ref={desktopTitleRef} className="hero-tagline-primary" data-measure="hero-desktop-title">

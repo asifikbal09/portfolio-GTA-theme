@@ -29,7 +29,7 @@ function MonogramIcon() {
   )
 }
 
-export default function Navbar({ showCta = false, navRef }) {
+export default function Navbar({ showCta = false, navRef, ctaWrapRef }) {
   return (
     <nav ref={navRef} className="site-nav" aria-label="Primary navigation" data-measure="nav">
       <a href="#main-content" className="nav-skip">
@@ -47,6 +47,7 @@ export default function Navbar({ showCta = false, navRef }) {
 
       <div className="nav-right" data-measure="nav-right">
         <div
+          ref={ctaWrapRef}
           className="nav-cta-wrap"
           data-visible={showCta ? 'true' : 'false'}
           aria-hidden={!showCta}
