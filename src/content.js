@@ -36,7 +36,7 @@ export const LINKS = {
 
 export const PAGE = {
   title: 'Grand Theft Developer · Asif Ikbal, Full-Stack Developer',
-  description: `Portfolio of Asif, a full-stack developer in Miami. ${DISCLAIMER}`,
+  description: `Portfolio of Asif, a full-stack developer in Dhaka. ${DISCLAIMER}`,
 }
 
 export const NAVBAR = {
@@ -115,8 +115,8 @@ export const SERVICES = {
   },
 }
 
-export const MIAMI = {
-  title: 'Miami, USA.',
+export const CITY = {
+  title: 'Dhaka, Bangladesh.',
   bio: "I'm Jarvis, a full-stack developer who has spent eight years building products for startups, agencies and teams that need to ship fast without breaking things. I work across the whole stack, from the interface people see to the API and database behind it, and I care about code the next developer will thank me for.",
 }
 
@@ -125,7 +125,7 @@ export const HIGHLIGHTS = [
     id: 'open-to-work',
     eyebrow: 'Status',
     title: 'Open to Work',
-    text: 'Available for freelance and contract work from spring 2027, remote or on site in Miami.',
+    text: 'Available for freelance and contract work from spring 2027, remote or on site in Dhaka.',
     cta: 'Hire Me',
     href: LINKS.highlightOpenToWork,
     align: 'left',
@@ -134,7 +134,7 @@ export const HIGHLIGHTS = [
     id: 'after-hours',
     eyebrow: 'Community',
     title: 'After Hours',
-    text: "When the deploy's done, I'm out with Miami's dev crowd: meetups, talks and the occasional late-night hackathon.",
+    text: "When the deploy's done, I'm out with Dhaka's dev crowd: meetups, talks and the occasional late-night hackathon.",
     cta: 'View All',
     href: LINKS.highlightAfterHours,
     align: 'right',

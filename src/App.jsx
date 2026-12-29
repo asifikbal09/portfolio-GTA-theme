@@ -10,6 +10,11 @@ import CursorGlow from './components/CursorGlow.jsx'
 import Hero from './components/Hero.jsx'
 import MeetTheDeveloper from './components/MeetTheDeveloper.jsx'
 import Services from './components/Services.jsx'
+import CitySection from './components/CitySection.jsx'
+import Highlights from './components/Highlights.jsx'
+import Clients from './components/Clients.jsx'
+import Blog from './components/Blog.jsx'
+import Footer from './components/Footer.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -17,6 +22,7 @@ export default function App() {
   const navRef = useRef(null)
   const navCtaWrapRef = useRef(null)
   const cursorGlowRef = useRef(null)
+  const backdropRef = useRef(null)
   const [phase, setPhase] = useState('loading') // 'loading' -> 'intro' -> 'done'
   const [loaderActive, setLoaderActive] = useState(true)
   const [loaderFading, setLoaderFading] = useState(false)
@@ -114,8 +120,8 @@ export default function App() {
 
   return (
     <>
-      <CursorGlow glowRef={cursorGlowRef} visible={phase === 'done'} />
-      <div className="page-backdrop" aria-hidden="true" data-measure="bg-fixed" />
+      <CursorGlow glowRef={cursorGlowRef} backdropRef={backdropRef} visible={phase === 'done'} />
+      <div ref={backdropRef} className="page-backdrop" aria-hidden="true" data-measure="bg-fixed" />
       <Loader active={loaderActive} fading={loaderFading} onDone={handleLoaderDone} />
       <Navbar navRef={navRef} ctaWrapRef={navCtaWrapRef} showCta={showNavCta} />
       <main id="main-content">
@@ -129,6 +135,11 @@ export default function App() {
         />
         <MeetTheDeveloper phase={phase} cursorGlowRef={cursorGlowRef} />
         <Services phase={phase} cursorGlowRef={cursorGlowRef} />
+        <CitySection phase={phase} cursorGlowRef={cursorGlowRef} />
+        <Highlights />
+        <Clients />
+        <Blog />
+        <Footer />
       </main>
     </>
   )

@@ -3,6 +3,8 @@ import gsap from 'gsap'
 import { SERVICES } from '../content.js'
 import hostedMedia from '../assets/hosted-media.json'
 import { buildScrubVideoRenditions } from '../lib/cloudinaryVideo.js'
+import { useScrubVideo } from '../lib/useScrubVideo.js'
+import PromoCard from './PromoCard.jsx'
 import cardTallDesktopImg from '../assets/site/services/card-tall-desktop.avif'
 import cardTallMobileImg from '../assets/site/services/card-tall-mobile.avif'
 import cardShortImg from '../assets/site/services/card-short.avif'
@@ -10,31 +12,9 @@ import cardShortImg from '../assets/site/services/card-short.avif'
 const PORTRAIT_MOBILE_QUERY = '(max-width: 767.98px) and (orientation: portrait)'
 
 // Our services video is 1.417s (34 frames @ 24fps). Playing it across 0.12..0.88 of the
-// scroll range holds frame 0 while fading in and the final frame while fading out, keeping
-// ~21px of scroll per frame on 1440px so scrubbing stays crisp without stepping.
+// scroll range holds frame 0 while fading in and the final frame while fading out.
 const SCRUB_START = 0.12
 const SCRUB_END = 0.88
-
-function ArrowRightIcon({ className }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 18 18"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M3.75 9H14.25M14.25 9L9.75 4.5M14.25 9L9.75 13.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 export default function Services({ phase, cursorGlowRef }) {
   const rootRef = useRef(null)
@@ -43,25 +23,23 @@ export default function Services({ phase, cursorGlowRef }) {
   const videoElRef = useRef(null)
   const backdropRef = useRef(null)
   const cardsWrapRef = useRef(null)
-  const targetTimeRef = useRef(0)
-  const rafRef = useRef(0)
 
-  const renditions = useMemo(() => buildScrubVideoRenditions(hostedMedia.services.video), [])
+  // Every frame is a keyframe (ki_0.04, ~2.4MB desktop / ~1.5MB mobile) + Blob-backed for zero-stall scrubbing
+  const renditions = useMemo(
+    () => buildScrubVideoRenditions(hostedMedia.services.video, { keyframeInterval: '0.04' }),
+    [],
+  )
   const [isPortraitMobile, setIsPortraitMobile] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia(PORTRAIT_MOBILE_QUERY).matches : false,
   )
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false,
   )
-  const [videoReady, setVideoReady] = useState(false)
 
   useEffect(() => {
     const mqPortrait = window.matchMedia(PORTRAIT_MOBILE_QUERY)
     const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onPortraitChange = (e) => {
-      setIsPortraitMobile(e.matches)
-      setVideoReady(false)
-    }
+    const onPortraitChange = (e) => setIsPortraitMobile(e.matches)
     const onMotionChange = (e) => setReducedMotion(e.matches)
     mqPortrait.addEventListener('change', onPortraitChange)
     mqMotion.addEventListener('change', onMotionChange)
@@ -72,6 +50,11 @@ export default function Services({ phase, cursorGlowRef }) {
   }, [])
 
   const activeRendition = isPortraitMobile ? renditions.mobile : renditions.desktop
+  const { videoSrc, ready: videoReady, scheduleSeek } = useScrubVideo(videoElRef, activeRendition.src, {
+    enabled: !reducedMotion,
+    scrubStart: SCRUB_START,
+    scrubEnd: SCRUB_END,
+  })
 
   // GSAP ScrollTriggers matching live Ultimate Edition section (chunk-0lhi1bnuge2j-.js)
   useEffect(() => {
@@ -80,7 +63,6 @@ export default function Services({ phase, cursorGlowRef }) {
     const root = rootRef.current
     const videoWrap = videoWrapRef.current
     const videoBox = videoBoxRef.current
-    const videoEl = videoElRef.current
     const backdrop = backdropRef.current
     const cardsWrap = cardsWrapRef.current
     const cursorGlow = cursorGlowRef?.current
@@ -88,34 +70,7 @@ export default function Services({ phase, cursorGlowRef }) {
 
     const isMobile = window.matchMedia('(max-width: 767.98px)').matches
 
-    const flushSeek = () => {
-      rafRef.current = 0
-      const v = videoElRef.current
-      if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return
-      const target = targetTimeRef.current
-      if (!v.seeking && Math.abs(v.currentTime - target) > 0.012) {
-        try {
-          v.currentTime = target
-        } catch {
-          // Ignore seek before metadata is decoded
-        }
-      } else if (v.seeking) {
-        rafRef.current = requestAnimationFrame(flushSeek)
-      }
-    }
-
-    const scheduleSeek = (progress) => {
-      const v = videoEl
-      if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return
-      const normalized = Math.max(0, Math.min(1, (progress - SCRUB_START) / (SCRUB_END - SCRUB_START)))
-      // Keep slightly inside duration so the last frame stays painted (never black)
-      targetTimeRef.current = Math.min(v.duration - 0.02, normalized * v.duration)
-      if (!rafRef.current) {
-        rafRef.current = requestAnimationFrame(flushSeek)
-      }
-    }
-
-    // 1. Pin video wrapper and gently scale video box 1 -> 1.1
+    // videoWrap has margin-top: -65lvh inside the CSS grid, so its natural top is 65% of 100vh above root's top.
     const pinScaleTween = gsap.fromTo(
       videoBox,
       { scale: 1 },
@@ -127,7 +82,7 @@ export default function Services({ phase, cursorGlowRef }) {
           pinSpacing: false,
           pin: videoWrap,
           trigger: root,
-          start: 'top top',
+          start: () => `top-=${Math.round(window.innerHeight * 0.65)} top`,
           endTrigger: cardsWrap,
           end: 'top top',
           invalidateOnRefresh: true,
@@ -135,14 +90,13 @@ export default function Services({ phase, cursorGlowRef }) {
       },
     )
 
-    // 2. Scrub video playback progress across the pinned travel
     const scrubTl = gsap.timeline({
       paused: true,
       defaults: { duration: 100, ease: 'none' },
       scrollTrigger: {
         scrub: true,
         trigger: root,
-        start: 'top top+=25%',
+        start: () => `top-=${Math.round(window.innerHeight * 0.65)} top+=25%`,
         endTrigger: cardsWrap,
         end: 'top top',
         invalidateOnRefresh: true,
@@ -150,14 +104,13 @@ export default function Services({ phase, cursorGlowRef }) {
       },
     })
 
-    // 3. Enter reveal (autoAlpha + brightness)
     const enterTl = gsap.timeline({
       paused: true,
       defaults: { duration: 100, ease: 'none' },
       scrollTrigger: {
         scrub: true,
         trigger: root,
-        start: 'top top+=25%',
+        start: () => `top-=${Math.round(window.innerHeight * 0.65)} top+=25%`,
         end: '+=100%',
         invalidateOnRefresh: true,
       },
@@ -165,7 +118,6 @@ export default function Services({ phase, cursorGlowRef }) {
     enterTl.fromTo(videoWrap, { autoAlpha: 0 }, { autoAlpha: 1, ease: 'power3.in', duration: 100 }, 0)
     enterTl.fromTo(videoWrap, { filter: 'brightness(0.2)' }, { filter: 'brightness(1)', ease: 'power1.in', duration: 61 }, 0)
 
-    // 4. Exit fade as the service cards glide in
     const exitTl = gsap.timeline({
       paused: true,
       defaults: { duration: 100, ease: 'none' },
@@ -183,7 +135,6 @@ export default function Services({ phase, cursorGlowRef }) {
       exitTl.to(backdrop, { opacity: 0, duration: 20, immediateRender: false }, 80)
     }
 
-    // 5. Cursor glow handoffs
     const glowTweens = []
     if (cursorGlow) {
       glowTweens.push(
@@ -191,33 +142,38 @@ export default function Services({ phase, cursorGlowRef }) {
           cursorGlow,
           { opacity: 0 },
           {
-            opacity: 0.5,
+            opacity: 1,
             immediateRender: false,
             scrollTrigger: {
               scrub: true,
               trigger: cardsWrap,
               start: 'top bottom+=25%',
               end: 'top bottom',
+              invalidateOnRefresh: true,
             },
           },
         ),
       )
       glowTweens.push(
-        gsap.to(cursorGlow, {
-          opacity: 0,
-          immediateRender: false,
-          scrollTrigger: {
-            scrub: true,
-            trigger: cardsWrap,
-            start: 'bottom center-=40%',
-            end: '+=20%',
+        gsap.fromTo(
+          cursorGlow,
+          { opacity: 1 },
+          {
+            opacity: 0,
+            immediateRender: false,
+            scrollTrigger: {
+              scrub: true,
+              trigger: cardsWrap,
+              start: 'bottom center-=40%',
+              end: '+=20%',
+              invalidateOnRefresh: true,
+            },
           },
-        }),
+        ),
       )
     }
 
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
       pinScaleTween.scrollTrigger?.kill()
       pinScaleTween.kill()
       scrubTl.scrollTrigger?.kill()
@@ -231,11 +187,10 @@ export default function Services({ phase, cursorGlowRef }) {
         t.kill()
       })
     }
-  }, [phase, reducedMotion, activeRendition.src, cursorGlowRef])
+  }, [phase, reducedMotion, scheduleSeek, cursorGlowRef])
 
   return (
-    <section ref={rootRef} className="services-root" aria-label="Services" data-measure="services-root">
-      {/* Scroll-scrubbed video backdrop */}
+    <section ref={rootRef} className="services-root" aria-label="Services" data-theme="services" data-measure="services-root">
       <div ref={videoWrapRef} className="services-video-wrap" data-measure="services-video-wrap">
         <div ref={videoBoxRef} className="services-video-box" data-measure="services-video-box">
           <img
@@ -248,8 +203,8 @@ export default function Services({ phase, cursorGlowRef }) {
           {!reducedMotion && (
             <video
               ref={videoElRef}
-              key={activeRendition.src}
-              src={activeRendition.src}
+              key={videoSrc || activeRendition.src}
+              src={videoSrc || undefined}
               poster={activeRendition.poster}
               muted
               playsInline
@@ -257,70 +212,61 @@ export default function Services({ phase, cursorGlowRef }) {
               aria-hidden="true"
               className="services-video-el"
               data-ready={videoReady ? 'true' : 'false'}
-              onLoadedData={() => setVideoReady(true)}
             />
           )}
         </div>
       </div>
 
-      {/* Radial atmospheric backdrop behind cards */}
       <div className="services-backdrop-wrap" aria-hidden="true">
         <div ref={backdropRef} className="services-backdrop" data-measure="services-backdrop" />
       </div>
 
-      {/* Two service cards: tall card ("Code Rescue") + wide card ("Full-Stack Builds") */}
-      <div ref={cardsWrapRef} className="page-grid services-cards-wrap" data-measure="services-cards-wrap">
-        {/* Card 1: Code Rescue (tall 37/20 desktop, stacked portrait mobile) */}
-        <a
+      <div
+        ref={cardsWrapRef}
+        className="page-grid services-cards-wrap"
+        data-theme="indigo"
+        data-measure="services-cards-wrap"
+      >
+        <PromoCard
           href={SERVICES.tallCard.href}
-          className="promo-card promo-card-wide promo-card-align-right promo-card-valign-center promo-card-aspect-tall services-tall-card"
-          data-measure="services-tall-card"
-        >
-          <div className="promo-card-content promo-card-content-right promo-card-gap-lg" data-measure="services-tall-content">
-            <h3 className="promo-card-title services-tall-title" data-measure="services-tall-title">
-              {SERVICES.tallCard.title}
-            </h3>
-            <p className="promo-card-text services-tall-text" data-measure="services-tall-text">
-              {SERVICES.tallCard.text}
-            </p>
-            <span className="card-pill card-pill-peach" data-measure="services-tall-cta">
-              {SERVICES.tallCard.cta}
-              <ArrowRightIcon className="card-pill-icon" />
-            </span>
-          </div>
-          <picture className="promo-card-media promo-card-mask-right">
-            <source media={PORTRAIT_MOBILE_QUERY} srcSet={cardTallMobileImg} />
-            <img src={cardTallDesktopImg} alt="" className="promo-card-img" decoding="async" />
-          </picture>
-        </a>
+          aspect="tall"
+          align="right"
+          valign="center"
+          gap="lg"
+          cardBg="#4b2f54"
+          title={SERVICES.tallCard.title}
+          titleSize="tall"
+          text={SERVICES.tallCard.text}
+          textClass="services-tall-text"
+          cta={SERVICES.tallCard.cta}
+          pillTone="peach"
+          image={cardTallDesktopImg}
+          mobileImage={cardTallMobileImg}
+          className="services-tall-card"
+          measurePrefix="services-tall"
+          cardMeasure="services-tall-card"
+        />
 
-        {/* Card 2: Full-Stack Builds (wide 5/2 desktop, 7/3 phone landscape, stacked portrait mobile) */}
-        <a
+        <PromoCard
           href={SERVICES.wideCard.href}
-          className="promo-card promo-card-wide promo-card-align-right promo-card-aspect-wide services-wide-card"
-          data-measure="services-wide-card"
-        >
-          <div className="promo-card-content promo-card-content-right promo-card-gap-sm" data-measure="services-wide-content">
-            <span className="promo-card-eyebrow services-wide-eyebrow" data-measure="services-wide-eyebrow">
-              {SERVICES.wideCard.eyebrow}
-            </span>
-            <h3 className="promo-card-title services-wide-title" data-measure="services-wide-title">
-              {SERVICES.wideCard.title[0]}
-              <br />
-              {SERVICES.wideCard.title[1]}
-            </h3>
-            <p className="promo-card-text services-wide-text" data-measure="services-wide-text">
-              {SERVICES.wideCard.text}
-            </p>
-            <span className="card-pill card-pill-lime" data-measure="services-wide-cta">
-              {SERVICES.wideCard.cta}
-              <ArrowRightIcon className="card-pill-icon" />
-            </span>
-          </div>
-          <picture className="promo-card-media promo-card-media-top-wide promo-card-mask-right">
-            <img src={cardShortImg} alt="" className="promo-card-img" decoding="async" />
-          </picture>
-        </a>
+          aspect="wide"
+          align="right"
+          gap="sm"
+          cardBg="#243152"
+          eyebrow={SERVICES.wideCard.eyebrow}
+          eyebrowColor="#b8f0ea"
+          title={SERVICES.wideCard.title}
+          titleSize="md"
+          text={SERVICES.wideCard.text}
+          textClass="services-wide-text"
+          cta={SERVICES.wideCard.cta}
+          pillTone="lime"
+          image={cardShortImg}
+          mediaPosition="top-wide"
+          className="services-wide-card"
+          measurePrefix="services-wide"
+          cardMeasure="services-wide-card"
+        />
       </div>
     </section>
   )

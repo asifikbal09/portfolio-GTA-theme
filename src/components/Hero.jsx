@@ -224,6 +224,7 @@ export default function Hero({ phase, introAssets, navRef, ctaWrapRef, onCtaVisi
       className="page-grid hero-section"
       aria-label={HERO.posterAlt}
       data-phase={phase}
+      data-theme="indigo"
       data-measure="hero"
     >
       <h1 className="sr-only">{HERO.posterAlt}</h1>
